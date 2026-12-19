@@ -127,59 +127,6 @@ public class FloatingOverlayService extends Service {
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         setupAimOverlay();
         setupFloatingButton();
-        mainHandler.postDelayed(this::injectDemoState, 400);
-    }
-
-    // ── Demo state ────────────────────────────────────────────────────────────
-
-    private void injectDemoState() {
-        if (aimOverlayView == null) return;
-        DisplayMetrics dm = getResources().getDisplayMetrics();
-        int w = dm.widthPixels, h = dm.heightPixels;
-        GameState s = new GameState();
-
-        float uiTop = h * 0.14f, uiBot = h * 0.10f;
-        float usableH = h - uiTop - uiBot;
-        float side = w * 0.94f;
-        side = Math.min(side, usableH * 0.96f);
-        float cx = w / 2f, cy = uiTop + usableH * 0.50f;
-
-        s.board = new RectF(cx-side/2f, cy-side/2f, cx+side/2f, cy+side/2f);
-
-        float r = side * 0.022f;
-        float strikerY = s.board.top + side * 0.800f;
-        s.striker = new Coin(cx, strikerY, r * 1.28f, Coin.COLOR_STRIKER, true);
-
-        float[][] coins = {
-            {cx,              cy,              Coin.COLOR_RED},
-            {cx-side*.08f,    cy-side*.10f,    Coin.COLOR_WHITE},
-            {cx+side*.08f,    cy-side*.10f,    Coin.COLOR_WHITE},
-            {cx-side*.16f,    cy-side*.05f,    Coin.COLOR_WHITE},
-            {cx+side*.16f,    cy-side*.05f,    Coin.COLOR_WHITE},
-            {cx,              cy-side*.17f,    Coin.COLOR_WHITE},
-            {cx-side*.08f,    cy+side*.10f,    Coin.COLOR_WHITE},
-            {cx+side*.08f,    cy+side*.10f,    Coin.COLOR_WHITE},
-            {cx,              cy+side*.17f,    Coin.COLOR_WHITE},
-            {cx-side*.16f,    cy+side*.05f,    Coin.COLOR_WHITE},
-            {cx+side*.16f,    cy+side*.05f,    Coin.COLOR_BLACK},
-            {cx-side*.24f,    cy-side*.12f,    Coin.COLOR_BLACK},
-            {cx+side*.24f,    cy-side*.12f,    Coin.COLOR_BLACK},
-            {cx-side*.24f,    cy+side*.12f,    Coin.COLOR_BLACK},
-            {cx+side*.24f,    cy+side*.12f,    Coin.COLOR_BLACK},
-            {cx,              cy+side*.26f,    Coin.COLOR_BLACK},
-            {cx-side*.14f,    cy+side*.26f,    Coin.COLOR_BLACK},
-            {cx+side*.14f,    cy+side*.26f,    Coin.COLOR_BLACK},
-            {cx,              cy-side*.26f,    Coin.COLOR_BLACK},
-        };
-        for (float[] c : coins) s.coins.add(new Coin(c[0], c[1], r, (int)c[2], false));
-
-        float inset = side * 0.060f;
-        s.pockets.add(new PointF(s.board.left  + inset, s.board.top    + inset));
-        s.pockets.add(new PointF(s.board.right - inset, s.board.top    + inset));
-        s.pockets.add(new PointF(s.board.left  + inset, s.board.bottom - inset));
-        s.pockets.add(new PointF(s.board.right - inset, s.board.bottom - inset));
-
-        aimOverlayView.setDemoState(s);
     }
 
     // ── Floating button ───────────────────────────────────────────────────────
@@ -376,7 +323,6 @@ public class FloatingOverlayService extends Service {
         overlayVisible = !overlayVisible;
         if (aimOverlayView != null) {
             aimOverlayView.setVisibility(overlayVisible?View.VISIBLE:View.GONE);
-            if (overlayVisible) injectDemoState();
         }
     }
 
