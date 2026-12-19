@@ -26,7 +26,7 @@ import java.util.List;
  *  1. detectByOrangeDensity()   — primary
  *  2. detectByPocketQuadrants() — secondary
  *  3. detectByWoodSurface()     — tertiary
- *  4. smartFallback()           — guaranteed
+ *  4. no guessed fallback — return null when board confidence is insufficient
  */
 public class BoardDetector {
 
@@ -76,8 +76,9 @@ public class BoardDetector {
         if (src == null) return null;
         try { return run(src); }
         catch (Throwable t) {
-            Log.e(TAG, "detect error: " + t.getMessage());
-            return fallbackState(src.getWidth(), src.getHeight());
+            Log.e(TAG, "detect error", t);
+            // Fail closed: never invent coins when frame detection fails.
+            return null;
         }
     }
 
@@ -100,7 +101,11 @@ public class BoardDetector {
         RectF rawBoard = detectByOrangeDensity(pixelBuf, pW, pH);
         if (rawBoard == null) rawBoard = detectByPocketQuadrants(pixelBuf, pW, pH);
         if (rawBoard == null) rawBoard = detectByWoodSurface(pixelBuf, pW, pH);
-        if (rawBoard == null) rawBoard = smartFallback(pW, pH);
+        // Do not guess board coordinates: a guessed board creates false coin detections.
+        if (rawBoard == null) {
+            smoothedBoard = null;
+            return null;
+        }
 
         smoothedBoard = smoothRect(smoothedBoard, rawBoard);
         RectF pb = smoothedBoard;
@@ -270,15 +275,6 @@ public class BoardDetector {
         return true;
     }
 
-    private RectF smartFallback(int w, int h) {
-        float side = w * 0.94f;
-        float cx = w/2f;
-        float uiTop = h*0.14f, uiBot = h*0.10f;
-        float cy = uiTop + (h-uiTop-uiBot)*0.50f;
-        side = Math.min(side, (h-uiTop-uiBot)*0.96f);
-        return new RectF(cx-side/2f, cy-side/2f, cx+side/2f, cy+side/2f);
-    }
-
     private List<Coin> detectCoins(int[] px, int w, int h, RectF board, float minR, float maxR) {
         int bL=Math.max(0,(int)(board.left  +board.width() *0.04f));
         int bR=Math.min(w,(int)(board.right -board.width() *0.04f));
@@ -364,25 +360,6 @@ public class BoardDetector {
         }
         Iterator<Coin> it=coins.iterator(); int idx=0;
         while (it.hasNext()) { it.next(); if (!keep[idx++]) it.remove(); }
-    }
-
-    private GameState fallbackState(int w, int h) {
-        GameState s=new GameState();
-        float side=w*0.94f;
-        float uiTop=h*0.14f, uiBot=h*0.10f;
-        float cy=uiTop+(h-uiTop-uiBot)*0.50f;
-        side=Math.min(side,(h-uiTop-uiBot)*0.96f);
-        float cx=w/2f;
-        s.board=new RectF(cx-side/2f,cy-side/2f,cx+side/2f,cy+side/2f);
-        float defY=s.board.top+s.board.height()*STRIKER_Y_FRAC;
-        s.striker=new Coin(cx,defY,side*0.028f,Coin.COLOR_STRIKER,true);
-        float r=side*0.022f;
-        s.coins.add(new Coin(cx,cy-side*0.10f,r,Coin.COLOR_WHITE,false));
-        s.coins.add(new Coin(cx-side*0.12f,cy,r,Coin.COLOR_BLACK,false));
-        s.coins.add(new Coin(cx+side*0.12f,cy,r,Coin.COLOR_BLACK,false));
-        s.coins.add(new Coin(cx,cy,r,Coin.COLOR_RED,false));
-        addPockets(s);
-        return s;
     }
 
     private void addPockets(GameState s) {
